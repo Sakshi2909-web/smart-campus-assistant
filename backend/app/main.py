@@ -20,8 +20,13 @@ async def lifespan(app):
         pipeline_service.stop_scheduler()
 
 app = FastAPI(title="AI-Powered Smart Campus Assistant", version="1.0.0", lifespan=lifespan)
-app.add_middleware(CORSMiddleware, allow_origins=[o.strip() for o in settings.CORS_ORIGINS.split(",")],
-                   allow_methods=["*"], allow_headers=["*"])
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[o.strip() for o in settings.CORS_ORIGINS.split(",") if o.strip()],
+    allow_origin_regex=r"^https://smart-campus-assistant(-[a-z0-9-]+)?\.vercel\.app$",
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 for r in (auth, content, documents, chat, admin, scraping_admin, discover): app.include_router(r.router)
 
 @app.get("/api/health")
