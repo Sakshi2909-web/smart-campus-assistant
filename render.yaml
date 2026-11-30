@@ -1,0 +1,34 @@
+databases:
+  - name: smart-campus-db
+    databaseName: smart_campus_db
+    user: smart_campus
+    plan: free
+
+services:
+  - type: web
+    name: smart-campus-api
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: smart-campus-db
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: SCRAPINGDOG_API_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-2.5-flash
+      - key: CORS_ORIGINS
+        value: http://localhost:5173
+      - key: ADMIN_EMAIL
+        value: admin@campus.edu
+      - key: ADMIN_PASSWORD
+        sync: false
