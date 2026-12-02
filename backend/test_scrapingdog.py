@@ -253,13 +253,13 @@ def run_tests():
             assert status_ok["account"]["pack"] == "lite"
 
             # Run automated pipeline twice (ensures rotation + cache/dedupe leaves 0 new dupes)
-            run1 = client.post("/api/admin/scraping/run", headers=ad_hdr, json={}).json()
+            run1 = client.post("/api/admin/scraping/run", headers=ad_hdr, json={"background": False}).json()
             assert run1["status"] == "completed"
             assert run1["items_saved"] >= 5, run1
 
-            run2 = client.post("/api/admin/scraping/run", headers=ad_hdr, json={}).json()
+            run2 = client.post("/api/admin/scraping/run", headers=ad_hdr, json={"background": False}).json()
             assert run2["status"] == "completed"
-            run3 = client.post("/api/admin/scraping/run", headers=ad_hdr, json={}).json()
+            run3 = client.post("/api/admin/scraping/run", headers=ad_hdr, json={"background": False}).json()
             assert run3["items_saved"] == 0, run3
 
         # Verify pending items are NOT exposed to students or AI chatbot before admin approval

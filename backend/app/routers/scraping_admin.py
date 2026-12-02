@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 from datetime import datetime
 from typing import Any
@@ -12,7 +13,7 @@ from sqlalchemy.orm import Session
 
 from .. import models, schemas
 from ..config import settings
-from ..database import get_db
+from ..database import SessionLocal, get_db
 from ..security import admin_only
 from ..services import pipeline_service
 from ..services.scrapingdog_service import scrapingdog_service
@@ -154,10 +155,26 @@ def delete_source(sid: int, db: Session = Depends(get_db), _=Depends(admin_only)
     db.commit()
 
 
+async def _run_pipeline_bg(source_ids: list[int] | None) -> None:
+    with SessionLocal() as bg_db:
+        await pipeline_service.run_pipeline(bg_db, trigger="manual", source_ids=source_ids)
+
+
 @router.post("/run")
 async def run_now(body: schemas.RunPipelineIn | None = None, db: Session = Depends(get_db), _=Depends(admin_only)):
     ids = body.source_ids if body else None
-    return await pipeline_service.run_pipeline(db, trigger="manual", source_ids=ids)
+    run_in_bg = body.background if body else True
+    if not run_in_bg:
+        return await pipeline_service.run_pipeline(db, trigger="manual", source_ids=ids)
+    if pipeline_service._pipeline_lock.locked():
+        return {"status": "busy", "message": "A scraping run is already in progress."}
+    if not scrapingdog_service.is_configured():
+        return {"status": "unconfigured", "message": "SCRAPINGDOG_API_KEY is not set."}
+    asyncio.create_task(_run_pipeline_bg(ids))
+    return {
+        "status": "started",
+        "message": "Scraping pipeline started in background. Click Refresh in ~20 seconds to view results and logs.",
+    }
 
 
 @router.post("/test/{api_type}")

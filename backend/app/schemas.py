@@ -82,6 +82,7 @@ class TestApiIn(BaseModel):
 
 class RunPipelineIn(BaseModel):
     source_ids: list[int] | None = None
+    background: bool = True
 
 
 class MarkReadIn(BaseModel):

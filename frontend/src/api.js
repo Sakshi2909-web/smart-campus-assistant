@@ -11,7 +11,11 @@ export async function api(path, { method = 'GET', body, form } = {}) {
   try {
     res = await fetch(`${API_BASE}/api${path}`, { method, headers, body: form || (body ? JSON.stringify(body) : undefined) })
   } catch {
-    throw new Error('Cannot reach the server. Check that the backend is running on port 8000.')
+    throw new Error(
+      API_BASE
+        ? 'Cannot reach the backend server. Please wait a few seconds and try again.'
+        : 'Cannot reach the server. Check that the backend is running on port 8000.'
+    )
   }
   if (res.status === 204) return null
   const data = await res.json().catch(() => ({}))
